@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💌 Something Special For You</title>
+<style>
+  /* ═══════════════════════════════════════
+     EASY TO EDIT — NAMES & SONG
+  ═══════════════════════════════════════ */
+  /* Names are set in JS below — search for CONFIG */
+
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Lato:wght@300;400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose: #e8667a;
+    --rose-light: #f4a0b0;
+    --rose-dark: #c04060;
+    --gold: #d4a843;
+    --gold-light: #f0d080;
+    --purple: #9b6fa0;
+    --purple-light: #c9a8d0;
+    --blush: #fce8ec;
+    --deep: #1a0820;
+    --mid: #2d0f30;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--deep);
+    color: #fff;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ── CANVAS ── */
+  #particle-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── MUSIC PLAYER ── */
+  #music-player {
+    position: fixed; top: 16px; right: 16px; z-index: 1000;
+    background: rgba(30,8,35,0.85);
+    border: 1px solid rgba(228,102,122,0.4);
+    border-radius: 50px;
+    padding: 8px 16px;
+    display: flex; align-items: center; gap: 12px;
+    backdrop-filter: blur(12px);
+    opacity: 0; transition: opacity 1s;
+  }
+  #music-player.visible { opacity: 1; }
+  #play-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--rose), var(--purple));
+    border: none; color: #fff; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+  }
+  #play-btn:hover { transform: scale(1.1); }
+  #vol-slider {
+    -webkit-appearance: none; width: 70px; height: 3px;
+    border-radius: 3px; background: rgba(255,255,255,0.3); outline: none; cursor: pointer;
+  }
+  #vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--rose); cursor: pointer;
+  }
+  .music-note { font-size: 14px; animation: noteBob 1.5s ease-in-out infinite alternate; }
+  @keyframes noteBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+
+  /* ── SECTIONS ── */
+  .section {
+    min-height: 100vh; width: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative; z-index: 1;
+    padding: 60px 24px; text-align: center;
+    opacity: 0; transition: opacity 0.8s ease;
+  }
+  .section.active { opacity: 1; }
+
+  /* ── TYPOGRAPHY ── */
+  .display {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    font-weight: 300; line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 40px rgba(232,102,122,0.5);
+  }
+  .subtitle {
+    font-family: 'Lato', sans-serif;
+    font-size: clamp(0.9rem, 2vw, 1.1rem);
+    font-weight: 300; letter-spacing: 0.15em;
+    color: rgba(255,255,255,0.6); text-transform: uppercase;
+  }
+  .body-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.3rem, 3vw, 1.9rem);
+    font-weight: 300; line-height: 1.7;
+    color: rgba(255,255,255,0.9);
+  }
+
+  /* ── GLOW BUTTON ── */
+  .glow-btn {
+    margin-top: 48px; padding: 18px 48px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem; font-weight: 400; letter-spacing: 0.08em;
+    background: linear-gradient(135deg, var(--rose-dark), var(--purple));
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 50px; color: #fff; cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+    box-shadow: 0 0 30px rgba(232,102,122,0.4), 0 0 60px rgba(155,111,160,0.2);
+  }
+  .glow-btn::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+    border-radius: 50px;
+  }
+  .glow-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 50px rgba(232,102,122,0.7), 0 0 100px rgba(155,111,160,0.4);
+  }
+
+  /* ══════════════════════
+     SECTION 1 — OPENING
+  ══════════════════════ */
+  #s1 { background: radial-gradient(ellipse at 50% 60%, #2d0a35 0%, #0f0415 70%); }
+  #typewriter-container { min-height: 180px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+  .tw-line { opacity: 0; transform: translateY(10px); transition: opacity 0.6s, transform 0.6s; }
+  .tw-line.show { opacity: 1; transform: translateY(0); }
+  .cursor { display: inline-block; width: 2px; height: 1em; background: var(--rose); margin-left: 2px; animation: blink 0.7s step-end infinite; vertical-align: middle; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ══════════════════════
+     SECTION 2 — STORY
+  ══════════════════════ */
+  #s2 { background: radial-gradient(ellipse at 30% 50%, #2a0830 0%, #0f0415 80%); }
+  .story-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; max-width: 900px; margin-top: 48px; width: 100%; }
+  .story-card {
+    background: linear-gradient(135deg, rgba(232,102,122,0.12), rgba(155,111,160,0.12));
+    border: 1px solid rgba(232,102,122,0.3);
+    border-radius: 20px; padding: 32px 24px;
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s, transform 0.7s, box-shadow 0.3s;
+    backdrop-filter: blur(8px);
+  }
+  .story-card.show { opacity: 1; transform: translateY(0); }
+  .story-card:hover { box-shadow: 0 0 40px rgba(232,102,122,0.3); transform: translateY(-4px); }
+  .story-card .icon { font-size: 2rem; margin-bottom: 12px; }
+  .story-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 400; color: var(--rose-light); }
+  .story-card p { font-size: 0.85rem; color: rgba(255,255,255,0.5); margin-top: 8px; letter-spacing: 0.05em; }
+
+  /* ══════════════════════
+     SECTION 3 — DISCOVERED
+  ══════════════════════ */
+  #s3 { background: radial-gradient(ellipse at 70% 40%, #300820 0%, #0f0415 80%); }
+  #discovery-lines { display: flex; flex-direction: column; gap: 20px; max-width: 680px; }
+  .d-line { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.2rem, 3vw, 1.8rem); font-weight: 300; opacity: 0; transform: translateY(16px); transition: opacity 0.8s, transform 0.8s; color: rgba(255,255,255,0.88); }
+  .d-line.show { opacity: 1; transform: translateY(0); }
+  .d-line.highlight { color: var(--rose-light); font-style: italic; }
+
+  /* ══════════════════════
+     SECTION 4 — HEART PROGRESS
+  ══════════════════════ */
+  #s4 { background: radial-gradient(ellipse at 50% 50%, #280a30 0%, #0f0415 80%); }
+  .heart-progress-wrap { position: relative; width: min(340px, 90vw); height: min(340px, 90vw); margin: 32px auto; }
+  .heart-svg { width: 100%; height: 100%; filter: drop-shadow(0 0 30px rgba(232,102,122,0.6)) drop-shadow(0 0 60px rgba(232,102,122,0.3)); }
+  .heart-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .progress-label { font-size: 0.7rem; letter-spacing: 0.25em; color: rgba(255,255,255,0.5); text-transform: uppercase; margin-bottom: 6px; }
+  .progress-pct { font-family: 'Cormorant Garamond', serif; font-size: 3.5rem; font-weight: 600; color: #fff; line-height: 1; }
+  .progress-bar-wrap { width: 110px; height: 4px; background: rgba(255,255,255,0.15); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--rose), var(--gold)); border-radius: 4px; transition: width 2.5s cubic-bezier(0.4,0,0.2,1); }
+
+  /* ══════════════════════
+     SECTION 5 — QUESTION
+  ══════════════════════ */
+  #s5 { background: radial-gradient(ellipse at 50% 40%, #1e0525 0%, #0a0212 80%); }
+  .question-heart { font-size: clamp(5rem, 15vw, 10rem); line-height: 1; filter: drop-shadow(0 0 40px #e8667a); animation: heartPulse 1.8s ease-in-out infinite; margin: 24px 0; }
+  @keyframes heartPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  .question-text { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.6rem, 4vw, 2.8rem); font-weight: 300; color: #fff; margin: 8px 0; }
+  .btn-row { display: flex; gap: 20px; margin-top: 36px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  #yes-btn {
+    padding: 18px 52px; font-family: 'Cormorant Garamond', serif; font-size: 1.4rem;
+    background: linear-gradient(135deg, #e8667a, #c04060);
+    border: none; border-radius: 50px; color: #fff; cursor: pointer;
+    box-shadow: 0 0 40px rgba(232,102,122,0.6);
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: yesPulse 2s ease-in-out infinite;
+  }
+  @keyframes yesPulse { 0%,100% { box-shadow: 0 0 40px rgba(232,102,122,0.6); } 50% { box-shadow: 0 0 70px rgba(232,102,122,0.9), 0 0 120px rgba(232,102,122,0.4); } }
+  #yes-btn:hover { transform: scale(1.08); }
+  #no-btn {
+    padding: 14px 36px; font-family: 'Cormorant Garamond', serif; font-size: 1.1rem;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 50px; color: rgba(255,255,255,0.6); cursor: pointer;
+    transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    position: absolute;
+  }
+  #no-tooltip {
+    position: fixed; background: rgba(30,8,35,0.95); border: 1px solid rgba(232,102,122,0.4);
+    border-radius: 12px; padding: 10px 18px; font-size: 0.9rem; color: var(--rose-light);
+    pointer-events: none; z-index: 999; opacity: 0; transition: opacity 0.3s;
+    white-space: nowrap; backdrop-filter: blur(8px);
+  }
+  #no-tooltip.show { opacity: 1; }
+
+  /* ══════════════════════
+     SECTION 6 — YES!
+  ══════════════════════ */
+  #s6 { background: radial-gradient(ellipse at 50% 40%, #3d0a20 0%, #0f0415 80%); }
+  #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+  .yes-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(2.5rem, 8vw, 5.5rem); font-weight: 600; background: linear-gradient(135deg, var(--gold-light), var(--rose), var(--purple-light)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: shimmer 3s ease-in-out infinite; }
+  @keyframes shimmer { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.3); } }
+  .yes-sub { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.2rem, 3vw, 1.9rem); font-weight: 300; color: rgba(255,255,255,0.85); margin-top: 24px; }
+
+  /* ══════════════════════
+     SECTION 7 — CERTIFICATE
+  ══════════════════════ */
+  #s7 { background: radial-gradient(ellipse at 50% 50%, #1a0a05 0%, #0f0a00 80%); }
+  .cert-wrap {
+    max-width: 600px; width: 95%;
+    background: linear-gradient(150deg, #1a1000, #0f0800);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 48px 40px;
+    position: relative; overflow: hidden;
+    box-shadow: 0 0 60px rgba(212,168,67,0.25), inset 0 0 80px rgba(212,168,67,0.05);
+  }
+  .cert-wrap::before {
+    content: ''; position: absolute; inset: 8px;
+    border: 1px solid rgba(212,168,67,0.35); border-radius: 8px; pointer-events: none;
+  }
+  .cert-corner { position: absolute; width: 32px; height: 32px; border-color: var(--gold); border-style: solid; }
+  .cert-corner.tl { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+  .cert-corner.tr { top: 6px; right: 6px; border-width: 2px 2px 0 0; }
+  .cert-corner.bl { bottom: 6px; left: 6px; border-width: 0 0 2px 2px; }
+  .cert-corner.br { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+  .cert-title { font-family: 'Cormorant Garamond', serif; font-size: 1rem; letter-spacing: 0.35em; color: var(--gold); text-transform: uppercase; margin-bottom: 4px; }
+  .cert-divider { width: 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 12px auto; }
+  .cert-headline { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 600; color: var(--gold-light); margin: 8px 0; }
+  .cert-body { font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: rgba(212,168,67,0.7); line-height: 1.9; }
+  .cert-name { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-style: italic; font-weight: 600; color: var(--gold-light); display: block; margin: 8px 0; }
+  .cert-row { display: flex; justify-content: space-between; margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(212,168,67,0.2); gap: 16px; flex-wrap: wrap; }
+  .cert-field { text-align: center; flex: 1; min-width: 120px; }
+  .cert-field-label { font-size: 0.7rem; letter-spacing: 0.2em; color: rgba(212,168,67,0.5); text-transform: uppercase; }
+  .cert-field-value { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: var(--gold-light); margin-top: 4px; }
+  .cert-sig { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.6rem; color: var(--gold); margin-top: 28px; border-bottom: 1px solid rgba(212,168,67,0.4); padding-bottom: 4px; display: inline-block; }
+  .cert-stamp {
+    position: absolute; bottom: 48px; right: 40px;
+    width: 90px; height: 90px; border: 3px solid rgba(192,64,96,0.7);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    transform: rotate(-18deg);
+    animation: stampIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    animation-delay: 1s;
+  }
+  @keyframes stampIn { from { transform: rotate(-18deg) scale(2); opacity: 0; } to { transform: rotate(-18deg) scale(1); opacity: 1; } }
+  .cert-stamp-inner { font-size: 0.55rem; letter-spacing: 0.1em; color: rgba(192,64,96,0.7); text-transform: uppercase; text-align: center; line-height: 1.5; font-weight: 700; }
+
+  /* ══════════════════════
+     SECTION 8 — FUTURE
+  ══════════════════════ */
+  #s8 { background: radial-gradient(ellipse at 40% 60%, #200830 0%, #0f0415 80%); }
+  .future-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; max-width: 900px; margin-top: 48px; width: 100%; }
+  .future-card {
+    background: linear-gradient(135deg, rgba(155,111,160,0.1), rgba(232,102,122,0.1));
+    border: 1px solid rgba(155,111,160,0.25); border-radius: 20px; padding: 32px 20px;
+    transition: box-shadow 0.3s, transform 0.3s, border-color 0.3s;
+    cursor: default;
+  }
+  .future-card:hover { box-shadow: 0 0 50px rgba(155,111,160,0.4); transform: translateY(-6px) scale(1.02); border-color: rgba(232,102,122,0.5); }
+  .future-card .f-icon { font-size: 2.2rem; margin-bottom: 14px; }
+  .future-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 400; color: var(--rose-light); }
+
+  /* ══════════════════════
+     SECTION 9 — ENDING
+  ══════════════════════ */
+  #s9 { background: radial-gradient(ellipse at 50% 30%, #08041a 0%, #03020d 80%); }
+  .end-heart { font-size: clamp(4rem, 12vw, 8rem); filter: drop-shadow(0 0 30px var(--rose)) drop-shadow(0 0 60px rgba(232,102,122,0.4)); animation: heartPulse 2s ease-in-out infinite; }
+  .end-line { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.1rem, 2.8vw, 1.7rem); font-weight: 300; color: rgba(255,255,255,0.85); margin: 10px 0; opacity: 0; transform: translateY(12px); transition: opacity 0.8s, transform 0.8s; }
+  .end-line.show { opacity: 1; transform: translateY(0); }
+  .end-love { font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 600; color: var(--rose-light); opacity: 0; transition: opacity 1s; margin-top: 24px; }
+  .end-love.show { opacity: 1; }
+
+  /* ── SCROLL HINT ── */
+  .scroll-hint { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); font-size: 0.75rem; letter-spacing: 0.15em; color: rgba(255,255,255,0.3); text-transform: uppercase; animation: fadeUpDown 2s ease-in-out infinite; z-index: 10; display: none; }
+  .scroll-hint.show { display: block; }
+  @keyframes fadeUpDown { 0%,100% { opacity: 0.3; transform: translateX(-50%) translateY(0); } 50% { opacity: 0.7; transform: translateX(-50%) translateY(-6px); } }
+
+  /* ── STAR BG ── */
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .cert-wrap { padding: 32px 20px; }
+    .cert-row { flex-direction: column; align-items: center; }
+    .cert-stamp { width: 70px; height: 70px; bottom: 32px; right: 24px; }
+    #no-btn { position: relative !important; left: auto !important; top: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ░░ CONFIG — EDIT NAMES & SONG HERE ░░ -->
+<script>
+const CONFIG = {
+  herName: "Shivani",
+  yourName: "Prakash",
+  // Replace with any audio URL — direct MP3 link or hosted audio
+  songUrl: "cigaftersex.mp3"
+};
+</script>
+
+<!-- Stars canvas -->
+<canvas id="particle-canvas"></canvas>
+<canvas id="confetti-canvas" style="display:none;"></canvas>
+
+<!-- Music Player -->
+<div id="music-player">
+  <span class="music-note">♪</span>
+  <button id="play-btn" aria-label="Play/Pause">▶</button>
+  <input type="range" id="vol-slider" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
+</div>
+<audio id="bg-audio" loop></audio>
+
+<!-- No tooltip -->
+<div id="no-tooltip"></div>
+
+<!-- Scroll hint -->
+<div class="scroll-hint" id="scroll-hint">scroll to continue ↓</div>
+
+<!-- ══════ SECTION 1 — OPENING ══════ -->
+<section class="section active" id="s1">
+  <div id="typewriter-container">
+    <div class="display tw-line" id="tw1"></div>
+    <div class="body-text tw-line" id="tw2" style="margin-top:8px;"></div>
+    <div class="body-text tw-line" id="tw3" style="font-size:clamp(0.95rem,2.2vw,1.3rem); color:rgba(255,255,255,0.6); margin-top:4px;"></div>
+  </div>
+  <button class="glow-btn" id="open-btn" style="opacity:0; transition: opacity 0.8s 0.4s, transform 0.3s, box-shadow 0.3s;">
+    💌 Open My Heart
+  </button>
+</section>
+
+<!-- ══════ SECTION 2 — STORY ══════ -->
+<section class="section" id="s2" style="display:none;">
+  <p class="subtitle" style="margin-bottom:12px;">Our Story</p>
+  <h2 class="display" style="max-width:700px;">Every beautiful story starts<br>with a simple moment.</h2>
+  <div class="story-grid">
+    <div class="story-card" data-delay="0">
+      <div class="icon">✨</div>
+      <h3>The Day We Met</h3>
+      <p>Where it all began</p>
+    </div>
+    <div class="story-card" data-delay="200">
+      <div class="icon">💬</div>
+      <h3>The Day We Started Talking</h3>
+      <p>Every word felt like magic</p>
+    </div>
+    <div class="story-card" data-delay="400">
+      <div class="icon">😊</div>
+      <h3>The Day You Made Me Smile</h3>
+      <p>I couldn't stop smiling</p>
+    </div>
+    <div class="story-card" data-delay="600">
+      <div class="icon">💖</div>
+      <h3>The Day You Became Special</h3>
+      <p>Everything changed quietly</p>
+    </div>
+  </div>
+  <button class="glow-btn" id="s2-next" style="margin-top:40px;">Continue ❤️</button>
+</section>
+
+<!-- ══════ SECTION 3 — DISCOVERED ══════ -->
+<section class="section" id="s3" style="display:none;">
+  <p class="subtitle" style="margin-bottom:32px;">What I Discovered</p>
+  <div id="discovery-lines">
+    <div class="d-line">"I never planned any of this."</div>
+    <div class="d-line" style="color:rgba(255,255,255,0.5); font-size:clamp(1rem,2.5vw,1.4rem);">But somehow…</div>
+    <div class="d-line highlight">You became my favorite notification.</div>
+    <div class="d-line highlight">You became my favorite conversation.</div>
+    <div class="d-line highlight" style="font-size:clamp(1.1rem,2.8vw,1.7rem);">You became one of the most important people in my life.</div>
+  </div>
+  <button class="glow-btn" id="s3-next" style="opacity:0; transition: opacity 0.6s; margin-top:48px;">Keep Reading ❤️</button>
+</section>
+
+<!-- ══════ SECTION 4 — HEART PROGRESS ══════ -->
+<section class="section" id="s4" style="display:none;">
+  <p class="subtitle" style="margin-bottom:12px;">Almost There</p>
+  <div class="heart-progress-wrap">
+    <svg class="heart-svg" viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="hg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#e8667a"/>
+          <stop offset="100%" style="stop-color:#9b6fa0"/>
+        </linearGradient>
+      </defs>
+      <path d="M100 160 C60 130, 10 100, 10 60 C10 30, 30 10, 55 10 C72 10, 88 20, 100 35 C112 20, 128 10, 145 10 C170 10, 190 30, 190 60 C190 100, 140 130, 100 160 Z" fill="url(#hg)" opacity="0.9"/>
+    </svg>
+    <div class="heart-inner">
+      <div class="progress-label">Love Progress</div>
+      <div class="progress-pct" id="prog-pct">0%</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="prog-bar"></div>
+      </div>
+    </div>
+  </div>
+  <p class="body-text" style="margin-top:16px; font-size:1.2rem; color:rgba(255,255,255,0.7);">"I came this far…"</p>
+  <p class="body-text" style="font-size:1rem; color:rgba(255,255,255,0.5); margin-top:8px;">"But there is one thing left to ask."</p>
+  <button class="glow-btn" id="s4-next" style="opacity:0; transition:opacity 0.6s; margin-top:32px;">❤️ Complete My Heart</button>
+</section>
+
+<!-- ══════ SECTION 5 — THE QUESTION ══════ -->
+<section class="section" id="s5" style="display:none;">
+  <div id="q-lines" style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+    <div class="d-line body-text" style="font-size:clamp(1rem,2.5vw,1.5rem); color:rgba(255,255,255,0.6);">"Out of billions of people…"</div>
+    <div class="d-line display" style="font-size:clamp(1.5rem,4vw,2.5rem);">My heart chose you.</div>
+    <div class="d-line body-text" style="font-size:clamp(0.95rem,2.2vw,1.3rem); color:rgba(255,255,255,0.5);">And now… there is one final thing I want to know.</div>
+  </div>
+  <div class="question-heart" id="q-heart" style="opacity:0; transition:opacity 1s;">❤️</div>
+  <div class="question-text" id="q-text" style="opacity:0; transition:opacity 1s;"></div>
+  <div class="btn-row" id="q-btns" style="opacity:0; transition:opacity 0.8s; position:relative; min-height:80px; width:100%; max-width:400px;">
+    <button id="yes-btn">💖 YES</button>
+    <button id="no-btn">🥺 NO</button>
+  </div>
+</section>
+
+<!-- ══════ SECTION 6 — YES! ══════ -->
+<section class="section" id="s6" style="display:none;">
+  <div class="end-heart" style="margin-bottom:16px; font-size:clamp(4rem,10vw,7rem);">❤️</div>
+  <div class="yes-title" id="yes-title" style="opacity:0; transition:opacity 1s;">❤️ SHE SAID YES ❤️</div>
+  <div class="yes-sub" id="yes-sub1" style="opacity:0; transition:opacity 0.8s 0.5s; margin-top:24px;">"You just made me the happiest person alive."</div>
+  <div class="yes-sub" id="yes-sub2" style="opacity:0; transition:opacity 0.8s 1.2s; margin-top:12px; color:var(--rose-light);">"My favorite dream just came true."</div>
+  <button class="glow-btn" id="s6-next" style="opacity:0; transition:opacity 0.6s 2s; margin-top:36px;">See Our Love Certificate 📜</button>
+</section>
+
+<!-- ══════ SECTION 7 — CERTIFICATE ══════ -->
+<section class="section" id="s7" style="display:none;">
+  <p class="subtitle" style="margin-bottom:24px; color:rgba(212,168,67,0.7);">Official Document</p>
+  <div class="cert-wrap">
+    <div class="cert-corner tl"></div><div class="cert-corner tr"></div>
+    <div class="cert-corner bl"></div><div class="cert-corner br"></div>
+    <div class="cert-title">Official Love Certificate</div>
+    <div class="cert-divider"></div>
+    <p class="cert-headline">❤️</p>
+    <p class="cert-body">This certificate proudly confirms that</p>
+    <span class="cert-name" id="cert-her"></span>
+    <p class="cert-body">has officially accepted</p>
+    <span class="cert-name" id="cert-his"></span>
+    <p class="cert-body">'s proposal.</p>
+    <div class="cert-divider" style="margin-top:16px;"></div>
+    <div class="cert-row">
+      <div class="cert-field">
+        <div class="cert-field-label">Relationship Status</div>
+        <div class="cert-field-value">Approved ❤️</div>
+      </div>
+      <div class="cert-field">
+        <div class="cert-field-label">Valid Until</div>
+        <div class="cert-field-value">Forever ♾️</div>
+      </div>
+      <div class="cert-field">
+        <div class="cert-field-label">Issued By</div>
+        <div class="cert-field-value">The Department of Love</div>
+      </div>
+    </div>
+    <div style="margin-top:24px;">
+      <div class="cert-sig" id="cert-sig"></div>
+      <div style="font-size:0.7rem; letter-spacing:0.1em; color:rgba(212,168,67,0.4); margin-top:4px;">Signature</div>
+    </div>
+    <div class="cert-stamp">
+      <div class="cert-stamp-inner">LOVE<br>APPROVED<br>❤️</div>
+    </div>
+  </div>
+  <button class="glow-btn" id="s7-next" style="margin-top:36px;">Our Future Together 🌟</button>
+</section>
+
+<!-- ══════ SECTION 8 — FUTURE ══════ -->
+<section class="section" id="s8" style="display:none;">
+  <p class="subtitle" style="margin-bottom:12px;">What Awaits Us</p>
+  <h2 class="display" style="max-width:600px;">Our Beautiful Future</h2>
+  <div class="future-grid">
+    <div class="future-card"><div class="f-icon">🌍</div><h3>Future Trips</h3></div>
+    <div class="future-card"><div class="f-icon">☕</div><h3>Coffee Dates</h3></div>
+    <div class="future-card"><div class="f-icon">🎬</div><h3>Movie Nights</h3></div>
+    <div class="future-card"><div class="f-icon">📸</div><h3>Future Memories</h3></div>
+    <div class="future-card"><div class="f-icon">❤️</div><h3>Forever Together</h3></div>
+  </div>
+  <button class="glow-btn" id="s8-next" style="margin-top:40px;">One Last Thing… ❤️</button>
+</section>
+
+<!-- ══════ SECTION 9 — ENDING ══════ -->
+<section class="section" id="s9" style="display:none;">
+  <div class="end-heart">❤️</div>
+  <div style="max-width:640px; margin-top:32px; display:flex; flex-direction:column; gap:14px; align-items:center;">
+    <div class="end-line">"The best part of my life isn't a memory."</div>
+    <div class="end-line">"It's the future I hope to create with you."</div>
+    <div class="end-line" style="margin-top:8px; color:rgba(255,255,255,0.55);">"Thank you for being you."</div>
+    <div class="end-love" id="end-love">"I love you ❤️"</div>
+  </div>
+</section>
+
+<script>
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+const audio = document.getElementById('bg-audio');
+audio.src = CONFIG.songUrl;
+audio.volume = 0.5;
+
+const playBtn = document.getElementById('play-btn');
+const volSlider = document.getElementById('vol-slider');
+const player = document.getElementById('music-player');
+let musicStarted = false;
+
+function startMusic() {
+  if (!musicStarted) {
+    audio.play().catch(() => {});
+    musicStarted = true;
+    playBtn.textContent = '⏸';
+    player.classList.add('visible');
+  }
+}
+
+playBtn.addEventListener('click', () => {
+  if (audio.paused) { audio.play(); playBtn.textContent = '⏸'; }
+  else { audio.pause(); playBtn.textContent = '▶'; }
+});
+volSlider.addEventListener('input', () => { audio.volume = volSlider.value; });
+document.addEventListener('click', startMusic, { once: true });
+
+// Fill names
+document.getElementById('cert-her').textContent = CONFIG.herName;
+document.getElementById('cert-his').textContent = CONFIG.yourName;
+document.getElementById('cert-sig').textContent = CONFIG.yourName;
+document.getElementById('q-text').textContent = `Will You Be My Girlfriend? ❤️`;
+
+// ══════════════════════════════════════════════
+//  PARTICLE SYSTEM
+// ══════════════════════════════════════════════
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const HEARTS = ['❤️','💕','💗','💖','✨','⭐','💫'];
+
+class Particle {
+  constructor(type) {
+    this.type = type || (Math.random() < 0.4 ? 'heart' : 'star');
+    this.reset();
+  }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + 20;
+    this.size = this.type === 'heart' ? Math.random() * 18 + 8 : Math.random() * 3 + 1;
+    this.speedY = Math.random() * 0.8 + 0.3;
+    this.speedX = (Math.random() - 0.5) * 0.5;
+    this.opacity = Math.random() * 0.6 + 0.2;
+    this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 0.02;
+    this.emoji = HEARTS[Math.floor(Math.random() * HEARTS.length)];
+    this.twinkle = Math.random() * Math.PI * 2;
+    this.twinkleSpeed = Math.random() * 0.05 + 0.01;
+  }
+  update() {
+    this.y -= this.speedY;
+    this.x += this.speedX;
+    this.rotation += this.rotSpeed;
+    this.twinkle += this.twinkleSpeed;
+    if (this.y < -30) this.reset();
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.globalAlpha = this.opacity * (0.7 + 0.3 * Math.sin(this.twinkle));
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rotation);
+    if (this.type === 'heart') {
+      ctx.font = `${this.size}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.emoji, 0, 0);
+    } else {
+      ctx.fillStyle = `rgba(255, ${140 + Math.random()*60}, ${200 + Math.random()*55}, 1)`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+for (let i = 0; i < 60; i++) {
+  const p = new Particle();
+  p.y = Math.random() * canvas.height;
+  particles.push(p);
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => { p.update(); p.draw(ctx); });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// ══════════════════════════════════════════════
+//  TYPEWRITER
+// ══════════════════════════════════════════════
+function typewrite(el, text, speed, cb) {
+  let i = 0; el.innerHTML = '';
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  el.appendChild(cursor);
+  const t = setInterval(() => {
+    el.insertBefore(document.createTextNode(text[i]), cursor);
+    i++;
+    if (i >= text.length) { clearInterval(t); cursor.remove(); if (cb) cb(); }
+  }, speed);
+}
+
+// ══════════════════════════════════════════════
+//  SECTION NAVIGATION
+// ══════════════════════════════════════════════
+function showSection(id, cb) {
+  const el = document.getElementById(id);
+  el.style.display = 'flex';
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      el.classList.add('active');
+      if (cb) setTimeout(cb, 200);
+    });
+  });
+}
+
+function hideSection(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('active');
+  setTimeout(() => { el.style.display = 'none'; }, 800);
+}
+
+// ══════════════════════════════════════════════
+//  SECTION 1 — OPENING
+// ══════════════════════════════════════════════
+const tw1 = document.getElementById('tw1');
+const tw2 = document.getElementById('tw2');
+const tw3 = document.getElementById('tw3');
+const openBtn = document.getElementById('open-btn');
+
+function runS1() {
+  setTimeout(() => {
+    tw1.classList.add('show');
+    typewrite(tw1, `Hey ${CONFIG.herName} ❤️`, 80, () => {
+      setTimeout(() => {
+        tw2.classList.add('show');
+        typewrite(tw2, 'I made something special for you.', 60, () => {
+          setTimeout(() => {
+            tw3.classList.add('show');
+            typewrite(tw3, 'Open it only if you\'re ready to see what\'s inside my heart.', 45, () => {
+              setTimeout(() => { openBtn.style.opacity = '1'; }, 400);
+            });
+          }, 600);
+        });
+      }, 800);
+    });
+  }, 600);
+}
+
+runS1();
+
+openBtn.addEventListener('click', () => {
+  hideSection('s1');
+  setTimeout(() => {
+    showSection('s2', () => {
+      setTimeout(() => {
+        document.querySelectorAll('.story-card').forEach(c => {
+          const d = parseInt(c.dataset.delay);
+          setTimeout(() => c.classList.add('show'), d);
+        });
+      }, 400);
+    });
+  }, 400);
+});
+
+// ══════════════════════════════════════════════
+//  SECTION 2
+// ══════════════════════════════════════════════
+document.getElementById('s2-next').addEventListener('click', () => {
+  hideSection('s2');
+  setTimeout(() => {
+    showSection('s3', () => {
+      const lines = document.querySelectorAll('.d-line');
+      lines.forEach((l, i) => {
+        setTimeout(() => {
+          l.classList.add('show');
+          if (i === lines.length - 1) {
+            setTimeout(() => { document.getElementById('s3-next').style.opacity = '1'; }, 600);
+          }
+        }, 400 + i * 600);
+      });
+    });
+  }, 400);
+});
+
+// ══════════════════════════════════════════════
+//  SECTION 3
+// ══════════════════════════════════════════════
+document.getElementById('s3-next').addEventListener('click', () => {
+  hideSection('s3');
+  setTimeout(() => {
+    showSection('s4', () => {
+      setTimeout(() => {
+        const bar = document.getElementById('prog-bar');
+        const pct = document.getElementById('prog-pct');
+        bar.style.width = '99%';
+        let n = 0;
+        const t = setInterval(() => {
+          n++;
+          pct.textContent = n + '%';
+          if (n >= 99) { clearInterval(t); setTimeout(() => { document.getElementById('s4-next').style.opacity = '1'; }, 600); }
+        }, 25);
+      }, 500);
+    });
+  }, 400);
+});
+
+// ══════════════════════════════════════════════
+//  SECTION 4
+// ══════════════════════════════════════════════
+document.getElementById('s4-next').addEventListener('click', () => {
+  hideSection('s4');
+  setTimeout(() => {
+    showSection('s5', () => {
+      const qLines = document.querySelectorAll('#q-lines .d-line');
+      qLines.forEach((l, i) => {
+        setTimeout(() => l.classList.add('show'), 200 + i * 700);
+      });
+      setTimeout(() => {
+        document.getElementById('q-heart').style.opacity = '1';
+        setTimeout(() => {
+          document.getElementById('q-text').style.opacity = '1';
+          setTimeout(() => { document.getElementById('q-btns').style.opacity = '1'; }, 600);
+        }, 600);
+      }, 200 + qLines.length * 700);
+    });
+  }, 400);
+});
+
+// ══════════════════════════════════════════════
+//  NO BUTTON BEHAVIOR
+// ══════════════════════════════════════════════
+const noBtn = document.getElementById('no-btn');
+const noTooltip = document.getElementById('no-tooltip');
+const noMessages = [
+  'Are you sure? 🥺', 'Think again ❤️', 'My heart says yes 😭',
+  'That option looks broken 💕', 'Maybe click the other one 😏',
+  'Nope, try again 😆', 'Please… 🥺', 'Wrong button! 😂',
+  'Error 404: No not found 😏', 'This button is shy 💕'
+];
+let noIdx = 0;
+let noMoved = false;
+
+function moveNoBtn() {
+  const bRow = document.getElementById('q-btns');
+  const rect = bRow.getBoundingClientRect();
+  const pw = window.innerWidth; const ph = window.innerHeight;
+  let nx, ny;
+  do {
+    nx = Math.random() * (pw - 120) + 20;
+    ny = Math.random() * (ph - 60) + 20;
+  } while (Math.abs(nx - rect.left) < 100 && Math.abs(ny - rect.top) < 100);
+
+  noBtn.style.position = 'fixed';
+  noBtn.style.left = nx + 'px';
+  noBtn.style.top = ny + 'px';
+  noBtn.style.zIndex = '999';
+
+  noTooltip.textContent = noMessages[noIdx % noMessages.length];
+  noIdx++;
+  noTooltip.style.left = (nx + 40) + 'px';
+  noTooltip.style.top = (ny - 44) + 'px';
+  noTooltip.classList.add('show');
+  if (!noMoved) { noMoved = true; }
+  clearTimeout(noBtn._ttTimer);
+  noBtn._ttTimer = setTimeout(() => noTooltip.classList.remove('show'), 2000);
+}
+
+noBtn.addEventListener('mouseenter', moveNoBtn);
+noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveNoBtn(); }, { passive: false });
+
+// ══════════════════════════════════════════════
+//  YES BUTTON
+// ══════════════════════════════════════════════
+document.getElementById('yes-btn').addEventListener('click', () => {
+  noBtn.style.display = 'none';
+  noTooltip.classList.remove('show');
+  hideSection('s5');
+  launchConfetti();
+  setTimeout(() => {
+    showSection('s6', () => {
+      setTimeout(() => { document.getElementById('yes-title').style.opacity = '1'; }, 100);
+      setTimeout(() => { document.getElementById('yes-sub1').style.opacity = '1'; }, 600);
+      setTimeout(() => { document.getElementById('yes-sub2').style.opacity = '1'; }, 1200);
+      setTimeout(() => { document.getElementById('s6-next').style.opacity = '1'; }, 2200);
+    });
+  }, 400);
+});
+
+// ══════════════════════════════════════════════
+//  CONFETTI
+// ══════════════════════════════════════════════
+function launchConfetti() {
+  const cc = document.getElementById('confetti-canvas');
+  cc.style.display = 'block';
+  cc.width = window.innerWidth; cc.height = window.innerHeight;
+  const cx = cc.getContext('2d');
+  const pieces = [];
+  const colors = ['#e8667a','#f4a0b0','#d4a843','#f0d080','#9b6fa0','#c9a8d0','#fff'];
+  for (let i = 0; i < 200; i++) {
+    pieces.push({
+      x: Math.random() * cc.width, y: -20,
+      vx: (Math.random()-0.5)*6, vy: Math.random()*4+2,
+      size: Math.random()*10+4, color: colors[Math.floor(Math.random()*colors.length)],
+      rot: Math.random()*360, rotV: (Math.random()-0.5)*8,
+      type: Math.random()<0.5?'rect':'heart'
+    });
+  }
+  let frame = 0;
+  function drawConf() {
+    cx.clearRect(0,0,cc.width,cc.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.rotV; p.vy += 0.1;
+      cx.save(); cx.translate(p.x,p.y); cx.rotate(p.rot*Math.PI/180);
+      cx.globalAlpha = Math.max(0, 1-frame/120);
+      if (p.type==='rect') {
+        cx.fillStyle = p.color; cx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);
+      } else {
+        cx.font = `${p.size*2}px serif`; cx.textAlign='center'; cx.textBaseline='middle';
+        cx.fillText('❤️',0,0);
+      }
+      cx.restore();
+    });
+    frame++;
+    if (frame < 150) requestAnimationFrame(drawConf);
+    else cc.style.display = 'none';
+  }
+  drawConf();
+}
+
+// ══════════════════════════════════════════════
+//  SECTIONS 6-9
+// ══════════════════════════════════════════════
+document.getElementById('s6-next').addEventListener('click', () => {
+  hideSection('s6');
+  setTimeout(() => { showSection('s7'); }, 400);
+});
+document.getElementById('s7-next').addEventListener('click', () => {
+  hideSection('s7');
+  setTimeout(() => { showSection('s8'); }, 400);
+});
+document.getElementById('s8-next').addEventListener('click', () => {
+  hideSection('s8');
+  setTimeout(() => {
+    showSection('s9', () => {
+      const endLines = document.querySelectorAll('.end-line');
+      endLines.forEach((l,i) => { setTimeout(() => l.classList.add('show'), 400+i*1000); });
+      setTimeout(() => { document.getElementById('end-love').classList.add('show'); }, 400+endLines.length*1000);
+    });
+  }, 400);
+});
+</script>
+</body>
+</html>
